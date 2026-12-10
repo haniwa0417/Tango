@@ -167,21 +167,44 @@
   .result .btns .btn-primary{margin-top:0;}
   /* battle */
   .battle-box{margin-top:.75rem;padding:1rem;}
-  .battle-flex{display:flex;align-items:flex-end;justify-content:space-between;gap:.75rem;}
-  .battle-flex .hp-lbl{font-size:.75rem;font-weight:700;color:var(--dim);margin:0;}
-  .hpbar{margin-top:.25rem;height:.75rem;width:10rem;max-width:36vw;overflow:hidden;border-radius:999px;background:#232a63;}
+  .battle-flex{display:flex;align-items:flex-end;justify-content:space-between;gap:.5rem;}
+  .battle-flex>div{min-width:0;}
+  .battle-flex .hp-lbl{font-size:.75rem;font-weight:700;color:var(--dim);margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .battle-flex svg{max-width:26vw;height:auto;}
+  .hpbar{margin-top:.25rem;height:.75rem;width:10rem;max-width:30vw;overflow:hidden;border-radius:999px;background:#232a63;}
   .hpbar>div{height:100%;background:#f87171;transition:width .3s;}
-  .hearts{margin:.25rem 0 0;font-size:1rem;}
+  .hearts{margin:.25rem 0 0;font-size:1rem;white-space:nowrap;}
   .hearts .on{color:#ff8fb2;} .hearts .off{color:var(--border);}
-  .combo{font-size:.875rem;font-weight:700;color:#ffd94d;margin:.25rem 0 0;}
+  .combo{font-size:.875rem;font-weight:700;color:#ffd94d;margin:.25rem 0 0;white-space:nowrap;}
+  .battle-meta{margin:.375rem 0 0;font-size:.75rem;font-weight:700;color:#a5b4ff;}
+  .battle-hero{margin-top:.75rem;padding:.5rem 1rem 1rem;text-align:center;}
+  .battle-hero .bname{font-size:1rem;font-weight:700;color:#fff;margin:0;}
+  .battle-hero .bsub{margin:.125rem 0 0;font-size:.75rem;color:var(--dim);}
+  .battle-setup{margin-top:.75rem;padding:1rem;}
+  .battle-setup .lbl-xs{margin-top:0;}
+  .battle-setup .lbl-xs.gap{margin-top:1.25rem;}
+  .opt-grid{margin-top:.5rem;display:grid;grid-template-columns:1fr 1fr;gap:.5rem;}
+  .opt-btn{border-radius:var(--radius);border:2px solid var(--border2);background:#0c1030;padding:.75rem;text-align:left;color:var(--text);min-height:3rem;}
+  .opt-btn.sel{border-color:var(--accent2);background:var(--panel);}
+  .opt-btn .t{display:block;font-size:.875rem;font-weight:700;color:#fff;}
+  .opt-btn .t.big{font-size:1.125rem;}
+  .opt-btn .d{display:block;margin-top:.125rem;font-size:.75rem;line-height:1.6;color:var(--dim);}
+  .opt-btn .d.sm{font-size:.6875rem;}
+  .opt-all{grid-column:span 2;}
   .battle-q{margin-top:.75rem;border-radius:var(--radius);background:#d9e9fb;padding:1.25rem;color:#16224a;box-shadow:0 10px 25px rgba(0,0,0,.35);}
+  @media(min-width:640px){.battle-q{padding:1.5rem;}}
   .battle-q .sub{font-size:.75rem;font-weight:700;color:#3d5a99;margin:0;}
   .battle-q .mean{margin:.5rem 0 0;font-size:1.5rem;font-weight:700;line-height:1.5;}
-  .battle-input{width:100%;margin-top:.75rem;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface2);padding:.875rem 1rem;font-size:1.25rem;font-weight:700;color:var(--bright);}
+  .battle-q .word{margin:.25rem 0 0;font-size:2.25rem;font-weight:700;line-height:1.15;word-break:break-word;}
+  @media(min-width:640px){.battle-q .word{font-size:3rem;}}
+  .battle-input{width:100%;margin-top:.75rem;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface2);padding:.875rem 1rem;font-size:1.25rem;font-weight:700;color:var(--bright);font-family:inherit;}
   .battle-input::placeholder{font-weight:500;color:var(--faint);}
+  .battle-note{margin:.375rem 0 0;font-size:.75rem;color:var(--dim);}
   .feedback{margin-top:.75rem;border-radius:var(--radius);border:1px solid;padding:1rem;font-weight:700;}
   .feedback.ok{border-color:#2f7d4f;background:#12291c;color:var(--good);}
   .feedback.ng{border-color:#8a4438;background:#2b1611;color:var(--bad);}
+  .feedback .fsub{display:block;margin-top:.25rem;font-size:.875rem;font-weight:500;}
+  .feedback.ok .fsub{color:#c9f5da;}
   @keyframes enemy-shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-5px);}75%{transform:translateX(5px);}}
   .enemy-hit{animation:enemy-shake .3s ease-in-out 2;}
   @media (prefers-reduced-motion: reduce){.enemy-hit{animation:none;}}
@@ -511,7 +534,7 @@ function rangeKnownCounts(){
 
 /* ---------- 画面状態 ---------- */
 var view = "panel";           // panel | review
-var subview = "home";         // home | session | battle
+var subview = "home";         // home | session | battle-setup | battle
 var editing = false;
 var setupPartner = "mizu";
 var setupNickname = "";
@@ -519,6 +542,7 @@ var showMap = false;
 var fedMsg = false;
 var session = null;           // {rangeIdx, start, queue, idx, phase, last, results, done, finished}
 var battle = null;
+var battleSetup = { direction: "ja-en", range: 0 };   // range: 0〜9（200語ずつ）| "all"
 var peekNo = null;
 var openReviewId = null;
 
@@ -546,6 +570,7 @@ function render(){
   if (view==="review") renderReview();
   else if (!save || !save.nickname || editing) renderSetup();
   else if (subview==="session") renderSession();
+  else if (subview==="battle-setup") renderBattleSetup();
   else if (subview==="battle") renderBattle();
   else renderHome();
 }
@@ -659,8 +684,8 @@ function renderHome(){
     + '<div class="range-grid" role="radiogroup" aria-label="学習する範囲">'+rangeBtns+'</div>'
     + '<button type="button" class="btn-start" id="startSession" aria-label="'+esc(rangeLabel(sel))+' のカード学習をはじめる">カード学習をはじめる</button>'
     + '<p class="start-note">'+esc(rangeLabel(sel))+' ・ No.'+startNo+' から番号順に10語</p>'
-    + '<button type="button" class="btn-battle" id="startBattle" aria-label="'+esc(rangeLabel(sel))+' でバトルへ">バトルへ →</button>'
-    + '<p class="start-note">日本語を見て英単語をタイプする日→英バトル</p></div>';
+    + '<button type="button" class="btn-battle" id="startBattle" aria-label="バトルの方向と範囲を選ぶ画面へ">バトルへ →</button>'
+    + '<p class="start-note">方向（日→英／英→日）と範囲（200語ずつ／全部）を選んでバトル</p></div>';
 
   appEl.innerHTML = h;
   document.getElementById("editProfile").addEventListener("click", function(){
@@ -686,7 +711,9 @@ function renderHome(){
     startSession(homeRange());
   });
   document.getElementById("startBattle").addEventListener("click", function(){
-    startBattle(homeRange());
+    battleSetup = { direction: "ja-en", range: homeRange() };
+    subview = "battle-setup";
+    render();
   });
 }
 function setupStepReset(){
@@ -872,21 +899,144 @@ function renderSession(){
   if (pc) pc.addEventListener("click", function(){ peekNo = null; render(); });
 }
 
-/* ---------- バトル（日→英タイピング） ---------- */
-function startBattle(rangeIdx){
-  var rs = rangeIdx * RANGE_SIZE;
-  var re = Math.min(WORDS.length, rs + RANGE_SIZE);
-  var sp = startPosFor(rangeIdx);
-  var items = WORDS.slice(sp, sp + PANEL_SIZE);
-  if (items.length < PANEL_SIZE){
-    var seen = {};
-    items.forEach(function(w){ seen[w.no] = 1; });
-    for (var i = rs; i < re && items.length < PANEL_SIZE; i++){
-      if (!seen[WORDS[i].no]) items.push(WORDS[i]);
+/* ---------- バトル ---------- */
+function battleRangeLabel(range){
+  return range === "all" ? "全部（No.1〜"+WORDS.length+"）" : rangeLabel(range);
+}
+
+/* 英→日バトルの答え合わせ：意味文から「正解として認める言い方」を作る。
+   例：「を創り出す；を引き起こす」→ 創り出す / を創り出す / 引き起こす など */
+function stripBracketsJa(s){
+  return s
+    .replace(/（[^）]*）/g, "")
+    .replace(/〔[^〕]*〕/g, "")
+    .replace(/\([^)]*\)/g, "")
+    .replace(/［[^］]*］/g, "");
+}
+function keepShortParensJa(s){
+  /* 影響（力）のような短い補いは残した形（影響力）も認める */
+  return stripBracketsJa(s.replace(/（([ぁ-んァ-ヶ一-龯]{1,3})）/g, "$1"));
+}
+function normalizeJa(s){
+  return s
+    .replace(/[ァ-ヶ]/g, function(ch){ return String.fromCharCode(ch.charCodeAt(0) - 0x60); })
+    .replace(/[\s　]+/g, "")
+    .replace(/[、。・,.／/；;：:「」『』"'’〜~～⇔≒⇒]/g, "")
+    .toLowerCase();
+}
+function jaVariants(raw){
+  var base = normalizeJa(raw);
+  if (!base) return [];
+  var out = [base];
+  function add(v){ if (v && out.indexOf(v) < 0) out.push(v); }
+  add(base.replace(/^(について|に関して|に対して|を|に|が|は|へ|と)+/, ""));
+  out.slice().forEach(function(v){
+    var noSuru = v.replace(/(させる|られる|する|である|こと|な|の)$/, "");
+    if (noSuru.length >= 2) add(noSuru);
+    var beforeWo = v.split("を")[0] || "";
+    if (beforeWo.length >= 2 && beforeWo !== v) add(beforeWo);
+  });
+  return out;
+}
+function isMeaningCorrect(inputRaw, meaning){
+  var inputVariants = jaVariants(inputRaw);
+  if (inputVariants.length === 0) return false;
+  var candRaws = [];
+  [stripBracketsJa(meaning), keepShortParensJa(meaning)].forEach(function(cleaned){
+    cleaned.split(/[；;、,，／/]/).forEach(function(x){
+      x = x.replace(/^\s+|\s+$/g, "");
+      if (x.length > 0) candRaws.push(x);
+    });
+    var whole = cleaned.replace(/[；;、,，／/\s]+/g, "");
+    if (whole) candRaws.push(whole);
+  });
+  for (var i = 0; i < candRaws.length; i++){
+    var cvs = jaVariants(candRaws[i]);
+    for (var j = 0; j < cvs.length; j++){
+      for (var k = 0; k < inputVariants.length; k++){
+        var cv = cvs[j], iv = inputVariants[k];
+        if (iv === cv) return true;
+        var shorter = Math.min(iv.length, cv.length);
+        var longer = Math.max(iv.length, cv.length);
+        if (shorter >= 3 && longer > 0 && shorter / longer >= 0.5 && (cv.indexOf(iv) >= 0 || iv.indexOf(cv) >= 0)) return true;
+      }
     }
   }
-  battle = { rangeIdx: rangeIdx, items: items, idx: 0, hearts: 5, enemyHp: items.length,
-    combo: 0, bestCombo: 0, phase: "ask", lastCorrect: null, correctCount: 0, hitKey: 0 };
+  return false;
+}
+
+/* バトル開始前の設定（方向と出題範囲を選ぶ） */
+function renderBattleSetup(){
+  var stage = stageForFed(save.fedShards);
+  var dir = battleSetup.direction, range = battleSetup.range;
+  function dirBtn(d, title, desc){
+    return '<button type="button" role="radio" aria-checked="'+(dir===d)+'" data-bdir="'+d+'" class="opt-btn'+(dir===d?" sel":"")+'" aria-label="'+esc(title)+'バトルを選ぶ">'
+      + '<span class="t big">'+esc(title)+'</span><span class="d">'+esc(desc)+'</span></button>';
+  }
+  var rangeBtns = '<button type="button" role="radio" aria-checked="'+(range==="all")+'" data-brange="all" class="opt-btn opt-all'+(range==="all"?" sel":"")+'" aria-label="全部（No.1〜'+WORDS.length+'）を選ぶ">'
+    + '<span class="t">全部（No.1〜'+WORDS.length+'）</span>'
+    + '<span class="d sm">全'+WORDS.length+'語の中から、続きの位置から番号順に出題</span></button>';
+  for (var r = 0; r < rangeCount(); r++){
+    rangeBtns += '<button type="button" role="radio" aria-checked="'+(range===r)+'" data-brange="'+r+'" class="opt-btn'+(range===r?" sel":"")+'" aria-label="'+esc(rangeLabel(r))+' を選ぶ">'
+      + '<span class="t">'+esc(rangeLabel(r))+'</span></button>';
+  }
+  var dirLabel = dir === "ja-en" ? "日→英" : "英→日";
+  appEl.innerHTML =
+    '<div class="sess-head">'
+    + '<button type="button" class="btn-home" id="battleSetupExit" aria-label="ホームへ戻る">← ホーム</button>'
+    + '<span class="sess-count">バトルの設定</span></div>'
+    + '<div class="box battle-hero">'
+    + '<span style="display:flex;justify-content:center">'+creatureSVG(save.partner, stage, 100)+'</span>'
+    + '<p class="bname">'+esc(save.nickname)+' と一緒にバトル！</p>'
+    + '<p class="bsub">敵HP 10 ・ ハート 5 個 ・ 正解が続くとコンボ</p></div>'
+    + '<div class="box battle-setup">'
+    + '<p class="lbl-xs">方向を選ぶ</p>'
+    + '<div class="opt-grid" role="radiogroup" aria-label="バトルの方向">'
+    + dirBtn("ja-en", "日 → 英", "日本語の意味を見て、英単語をタイプする")
+    + dirBtn("en-ja", "英 → 日", "英単語を見て、日本語の意味をタイプする")
+    + '</div>'
+    + '<p class="lbl-xs gap">出題範囲を選ぶ（200語ずつ／全部）</p>'
+    + '<div class="opt-grid" role="radiogroup" aria-label="バトルの出題範囲">'+rangeBtns+'</div>'
+    + '<button type="button" class="btn-start" id="battleGo" aria-label="'+dirLabel+'・'+esc(battleRangeLabel(range))+'でバトル開始">バトル開始！</button>'
+    + '<p class="start-note">'+dirLabel+' ・ '+esc(battleRangeLabel(range))+' から番号順に10問</p>'
+    + '</div>';
+  document.getElementById("battleSetupExit").addEventListener("click", function(){ subview = "home"; render(); });
+  var dbtns = appEl.querySelectorAll("[data-bdir]");
+  for (var i = 0; i < dbtns.length; i++) dbtns[i].addEventListener("click", function(){
+    battleSetup.direction = this.getAttribute("data-bdir");
+    render();
+  });
+  var rbtns = appEl.querySelectorAll("[data-brange]");
+  for (var j = 0; j < rbtns.length; j++) rbtns[j].addEventListener("click", function(){
+    var v = this.getAttribute("data-brange");
+    battleSetup.range = v === "all" ? "all" : Number(v);
+    render();
+  });
+  document.getElementById("battleGo").addEventListener("click", function(){
+    startBattle(battleSetup.direction, battleSetup.range);
+  });
+}
+
+function startBattle(direction, range){
+  var items;
+  if (range === "all"){
+    var sp = WORDS.length > 0 ? save.pos % WORDS.length : 0;
+    items = WORDS.slice(sp, sp + PANEL_SIZE).concat(WORDS.slice(0, Math.max(0, sp + PANEL_SIZE - WORDS.length))).slice(0, PANEL_SIZE);
+  } else {
+    var rs = range * RANGE_SIZE;
+    var re = Math.min(WORDS.length, rs + RANGE_SIZE);
+    items = WORDS.slice(startPosFor(range), startPosFor(range) + PANEL_SIZE);
+    if (items.length < PANEL_SIZE){
+      var seen = {};
+      items.forEach(function(w){ seen[w.no] = 1; });
+      for (var i = rs; i < re && items.length < PANEL_SIZE; i++){
+        if (!seen[WORDS[i].no]) items.push(WORDS[i]);
+      }
+    }
+  }
+  battle = { direction: direction, range: range, rangeText: battleRangeLabel(range), items: items, idx: 0,
+    hearts: 5, enemyHp: items.length, combo: 0, bestCombo: 0, phase: "ask", lastCorrect: null,
+    correctCount: 0, hitKey: 0, comboBeforeWrong: 0, corrected: false, lastInput: "" };
   subview = "battle";
   render();
 }
@@ -894,9 +1044,13 @@ function battleSubmit(){
   if (!battle || battle.phase !== "ask") return;
   var cur = battle.items[battle.idx];
   var input = document.getElementById("battleInput");
-  var val = input ? input.value.replace(/^\s+|\s+$/g,"").toLowerCase() : "";
-  var ok = val === cur.word.toLowerCase();
+  var raw = input ? input.value.replace(/^\s+|\s+$/g, "") : "";
+  var ok = battle.direction === "en-ja"
+    ? isMeaningCorrect(raw, cur.meaning)
+    : raw.toLowerCase() === cur.word.toLowerCase();
   battle.lastCorrect = ok;
+  battle.lastInput = raw;
+  battle.corrected = false;
   if (ok){
     battle.enemyHp -= 1;
     battle.combo += 1;
@@ -904,28 +1058,43 @@ function battleSubmit(){
     battle.correctCount += 1;
     battle.hitKey += 1;
   } else {
+    battle.comboBeforeWrong = battle.combo;
     battle.hearts -= 1;
     battle.combo = 0;
   }
   battle.phase = "feedback";
   render();
 }
+/* 英→日で「意味は合っていたのに不正解になった」ときの訂正（同義語など） */
+function battleCorrectToRight(){
+  if (!battle || battle.direction !== "en-ja" || battle.lastCorrect !== false || battle.corrected) return;
+  battle.corrected = true;
+  battle.lastCorrect = true;
+  battle.hearts = Math.min(5, battle.hearts + 1);
+  battle.enemyHp -= 1;
+  battle.combo = battle.comboBeforeWrong + 1;
+  if (battle.combo > battle.bestCombo) battle.bestCombo = battle.combo;
+  battle.correctCount += 1;
+  battle.hitKey += 1;
+  render();
+}
 function battleNext(){
   var won = battle.enemyHp <= 0, lost = battle.hearts <= 0;
   if (won || lost || battle.idx + 1 >= battle.items.length){ battle.phase = "end"; }
-  else { battle.idx += 1; battle.lastCorrect = null; battle.phase = "ask"; }
+  else { battle.idx += 1; battle.lastCorrect = null; battle.corrected = false; battle.phase = "ask"; }
   render();
 }
 function renderBattle(){
   if (!battle){ subview = "home"; renderHome(); return; }
   var stage = stageForFed(save.fedShards);
+  var enJa = battle.direction === "en-ja";
   var won = battle.enemyHp <= 0, lost = battle.hearts <= 0;
   if (battle.phase === "end" || !battle.items[battle.idx]){
     appEl.innerHTML = '<div class="box result">'
       + '<span style="display:flex;justify-content:center">'+creatureSVG(save.partner, stage, 120)+'</span>'
       + '<p class="big">'+(won ? "バトル勝利！" : lost ? "バトル敗北…" : "バトル終了")+'</p>'
-      + '<p class="line">'+battle.items.length+'問中 '+battle.correctCount+'問 正解 ・ 最大 '+battle.bestCombo+' コンボ</p>'
-      + '<p class="line" style="font-size:.875rem;color:var(--dim)">'+(won ? esc(save.nickname)+' の攻撃が決まったよ！' : 'スペルをよく見て、もう一度挑戦してみよう。')+'</p>'
+      + '<p class="line">'+(enJa ? "英→日" : "日→英")+' ・ '+esc(battle.rangeText)+' ・ '+battle.items.length+'問中 '+battle.correctCount+'問 正解 ・ 最大 '+battle.bestCombo+' コンボ</p>'
+      + '<p class="line" style="font-size:.875rem;color:var(--dim)">'+(won ? esc(save.nickname)+' の攻撃が決まったよ！' : enJa ? '意味をよく見て、もう一度挑戦してみよう。' : 'スペルをよく見て、もう一度挑戦してみよう。')+'</p>'
       + '<div class="btns"><button type="button" class="btn-primary" id="battleExit" aria-label="ホームへ戻る">ホームへ</button></div></div>';
     document.getElementById("battleExit").addEventListener("click", function(){ subview = "home"; render(); });
     return;
@@ -935,18 +1104,27 @@ function renderBattle(){
   var h = '<div class="sess-head">'
     + '<button type="button" class="btn-home" id="battleExit2" aria-label="バトルをやめてホームへ戻る">← ホーム</button>'
     + '<span class="sess-count">残り '+(battle.items.length - battle.idx - 1)+' 問 ・ '+(battle.idx+1)+' / '+battle.items.length+' 問目</span></div>'
+    + '<p class="battle-meta">'+(enJa ? "英 → 日" : "日 → 英")+' ・ '+esc(battle.rangeText)+'</p>'
     + '<div class="box battle-box"><div class="battle-flex">'
     + '<div><p class="hp-lbl">敵のHP</p><div class="hpbar" aria-hidden="true"><div style="width:'+(battle.items.length>0 ? (battle.enemyHp/battle.items.length)*100 : 0)+'%"></div></div></div>'
     + '<span style="display:flex;justify-content:center">'+enemySVG(110, battle.hitKey>0 && battle.lastCorrect===true)+'</span>'
     + '<div style="text-align:right"><p class="hp-lbl">'+esc(save.nickname)+' のHP</p>'
     + '<p class="hearts" aria-label="ハート '+battle.hearts+' 個">'+heartsHTML+'</p>'
     + (battle.combo>=2 ? '<p class="combo">'+battle.combo+' コンボ！</p>' : '')
-    + '</div></div></div>'
-    + '<div class="battle-q"><p class="sub">'+esc(frontSub(cur))+' ・ この意味の英単語は？</p>'
-    + '<p class="mean">'+esc(cur.meaning)+'</p></div>';
+    + '</div></div></div>';
+  if (enJa){
+    h += '<div class="battle-q"><div class="wp-top"><div>'
+      + '<p class="sub">'+esc(frontSub(cur))+' ・ この単語の意味は？</p>'
+      + '<p class="word font-en">'+esc(cur.word)+'</p></div>'
+      + speakerBtn(cur.word, false) + '</div></div>';
+  } else {
+    h += '<div class="battle-q"><p class="sub">'+esc(frontSub(cur))+' ・ この意味の英単語は？</p>'
+      + '<p class="mean">'+esc(cur.meaning)+'</p></div>';
+  }
   if (battle.phase === "ask"){
-    h += '<form id="battleForm"><label class="sr-only" for="battleInput">英単語の綴りを入力</label>'
-      + '<input id="battleInput" class="battle-input font-en" placeholder="英単語をタイプ" autocomplete="off" autocapitalize="none">'
+    h += '<form id="battleForm"><label class="sr-only" for="battleInput">'+(enJa ? "日本語の意味を入力" : "英単語の綴りを入力")+'</label>'
+      + '<input id="battleInput" class="battle-input'+(enJa ? "" : " font-en")+'" placeholder="'+(enJa ? "日本語の意味をタイプ" : "英単語をタイプ")+'" autocomplete="off" autocapitalize="none">'
+      + (enJa ? '<p class="battle-note">意味は1つ書けばOK。「を〜する」の「を」は付けても付けなくても大丈夫だよ。</p>' : '')
       + '<button type="submit" class="btn-start" id="battleAnswer" aria-label="答える">答える</button></form>';
     appEl.innerHTML = h;
     document.getElementById("battleExit2").addEventListener("click", function(){ subview = "home"; render(); });
@@ -958,15 +1136,26 @@ function renderBattle(){
     bi.focus();
   } else {
     var ok = battle.lastCorrect === true;
-    h += '<div class="feedback '+(ok?"ok":"ng")+'">'
-      + (ok
-          ? '正解！'+esc(save.nickname)+' の攻撃！敵のHPが減ったよ'+(battle.combo>=2 ? "（"+battle.combo+"コンボ）" : "")
-          : '残念… 正解は <span class="font-en" style="font-size:1.125rem">'+esc(cur.word)+'</span>（'+esc(cur.meaning)+'）')
-      + '</div>'
+    var fb;
+    if (ok){
+      fb = '正解！'+esc(save.nickname)+' の攻撃！敵のHPが減ったよ'+(battle.combo>=2 ? "（"+battle.combo+"コンボ）" : "")
+        + (enJa ? '<span class="fsub"><span class="font-en">'+esc(cur.word)+'</span> ＝ '+esc(cur.meaning)+'</span>' : '');
+    } else if (enJa){
+      fb = '残念… <span class="font-en" style="font-size:1.125rem">'+esc(cur.word)+'</span> の意味は「'+esc(cur.meaning)+'」だよ'
+        + '<span class="fsub">あなたの答え：'+esc(battle.lastInput)+'</span>';
+    } else {
+      fb = '残念… 正解は <span class="font-en" style="font-size:1.125rem">'+esc(cur.word)+'</span>（'+esc(cur.meaning)+'）';
+    }
+    h += '<div class="feedback '+(ok?"ok":"ng")+'">'+fb+'</div>'
+      + (enJa && !ok && !battle.corrected
+          ? '<button type="button" class="btn-correct" id="battleCorrect" aria-label="意味は合っていたので正解に訂正する">意味は合ってた（正解にする）</button>'
+          : '')
       + '<button type="button" class="btn-next" id="battleNext" style="width:100%;margin-top:.75rem" aria-label="'+((won||lost||battle.idx+1>=battle.items.length) ? "結果を見る" : "次の問題へ")+'">'
       + ((won||lost||battle.idx+1>=battle.items.length) ? "結果を見る" : "次へ →") + '</button>';
     appEl.innerHTML = h;
     document.getElementById("battleExit2").addEventListener("click", function(){ subview = "home"; render(); });
+    var bcBtn = document.getElementById("battleCorrect");
+    if (bcBtn) bcBtn.addEventListener("click", battleCorrectToRight);
     document.getElementById("battleNext").addEventListener("click", battleNext);
   }
 }
