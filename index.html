@@ -975,7 +975,7 @@ function renderBattleSetup(){
   }
   var rangeBtns = '<button type="button" role="radio" aria-checked="'+(range==="all")+'" data-brange="all" class="opt-btn opt-all'+(range==="all"?" sel":"")+'" aria-label="全部（No.1〜'+WORDS.length+'）を選ぶ">'
     + '<span class="t">全部（No.1〜'+WORDS.length+'）</span>'
-    + '<span class="d sm">全'+WORDS.length+'語の中から、続きの位置から番号順に出題</span></button>';
+    + '<span class="d sm">全'+WORDS.length+'語の中からランダムに10問出題</span></button>';
   for (var r = 0; r < rangeCount(); r++){
     rangeBtns += '<button type="button" role="radio" aria-checked="'+(range===r)+'" data-brange="'+r+'" class="opt-btn'+(range===r?" sel":"")+'" aria-label="'+esc(rangeLabel(r))+' を選ぶ">'
       + '<span class="t">'+esc(rangeLabel(r))+'</span></button>';
@@ -998,7 +998,7 @@ function renderBattleSetup(){
     + '<p class="lbl-xs gap">出題範囲を選ぶ（200語ずつ／全部）</p>'
     + '<div class="opt-grid" role="radiogroup" aria-label="バトルの出題範囲">'+rangeBtns+'</div>'
     + '<button type="button" class="btn-start" id="battleGo" aria-label="'+dirLabel+'・'+esc(battleRangeLabel(range))+'でバトル開始">バトル開始！</button>'
-    + '<p class="start-note">'+dirLabel+' ・ '+esc(battleRangeLabel(range))+' から番号順に10問</p>'
+    + '<p class="start-note">'+dirLabel+' ・ '+esc(battleRangeLabel(range))+' から'+(range==="all" ? "ランダムに" : "番号順に")+'10問</p>'
     + '</div>';
   document.getElementById("battleSetupExit").addEventListener("click", function(){ subview = "home"; render(); });
   var dbtns = appEl.querySelectorAll("[data-bdir]");
@@ -1020,8 +1020,13 @@ function renderBattleSetup(){
 function startBattle(direction, range){
   var items;
   if (range === "all"){
-    var sp = WORDS.length > 0 ? save.pos % WORDS.length : 0;
-    items = WORDS.slice(sp, sp + PANEL_SIZE).concat(WORDS.slice(0, Math.max(0, sp + PANEL_SIZE - WORDS.length))).slice(0, PANEL_SIZE);
+    /* 全部：全1900語の中からランダムに10問（毎回ちがう組み合わせ） */
+    var pool = WORDS.slice();
+    for (var i = pool.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    items = pool.slice(0, PANEL_SIZE);
   } else {
     var rs = range * RANGE_SIZE;
     var re = Math.min(WORDS.length, rs + RANGE_SIZE);
